@@ -36,7 +36,7 @@ from pricing import (WALLET_ADDRESS, ads_price, member_price, bot_price,
                      compute_order_price, loyalty_eligible,
                      is_valid_channel_id, is_valid_referral_code)
 
-BOT_VERSION = "2026-11-29-1.0.14"   # فقط توی لاگ و برای ادمین در /start نوشته می‌شه
+BOT_VERSION = "2026-11-29-1.0.15"   # فقط توی لاگ و برای ادمین در /start نوشته می‌شه
 BOT_USERNAME = "GodStarShopBot"  # ربات اصلی؛ هرگز GodStarServiceBot (بازنشسته) نیست
 WEBAPP_URL = os.environ.get("WEBAPP_URL") or "https://821abolfazl.github.io/godstar-bot/"
 
@@ -239,6 +239,19 @@ def shop_button_markup():
         {"text": "🛍 باز کردن فروشگاه", "web_app": {"url": WEBAPP_URL}}]]}
 
 
+def customer_support_reply_markup():
+    """دکمه‌های زیر جواب پشتیبانی برای مشتری: ردیف فروشگاه (اگر بود)
+    و ردیف «💬 پاسخ» — با زدن آن، حالت پشتیبانی روشن می‌شود و مشتری
+    می‌تواند همان‌جا جوابش را تایپ کند."""
+    rows = []
+    shop = shop_button_markup()
+    if shop:
+        rows.extend(shop["inline_keyboard"])
+    rows.append([{"text": "💬 پاسخ",
+                  "callback_data": "customer_support_reply"}])
+    return {"inline_keyboard": rows}
+
+
 def setup_menu_button():
     """دکمه‌ی «منو» پایینِ چپ تلگرام را روی باز کردن مینی‌اپ می‌گذارد.
 
@@ -296,13 +309,15 @@ def setup_commands():
 
 # ---------- کیبوردها ----------
 def main_keyboard(is_admin=False):
-    # ردیف اول: دکمه‌ی وب‌اپ «ورود به فروشگاه» — تنها دکمه‌ی ردیف است
-    # پس تمام عرض کیبورد را می‌گیرد. ثبت سفارش به دکمه‌ی بازشدن وابسته
-    # نیست: مینی‌اپ از هر راهی که باز شود همان Edge Function را صدا
-    # می‌زند؛ از کیبورد حتی sendData هم به‌عنوان جایگزین دارد، پس
-    # سفارش‌های این مسیر دقیقاً مثل دکمه‌ی آبی منو ثبت می‌شوند.
+    # ردیف اول: «ورود به فروشگاه» — دکمه‌ی متنی (نه وب‌اپ). تلگرام به
+    # باز شدن مینی‌اپ از دکمه‌ی وب‌اپ کیبورد initData نمی‌دهد (مستندات
+    # تلگرام؛ در لاگ Edge Function هم فراخوانی‌های آن مسیر 401
+    # خوردند)، پس سفارش/کیف پول از آن مسیر خالی می‌ماند. با زدن این
+    # دکمه، ربات دکمه‌ی شیشه‌ای فروشگاه را می‌فرستد که با initData باز
+    # می‌شود و داده‌ی واقعی را نشان می‌دهد. دکمه‌ی آبی منو هم همان‌طور
+    # مستقیم باز می‌شود.
     keyboard = [
-        [{"text": "🛍 ورود به فروشگاه", "web_app": {"url": WEBAPP_URL}}],
+        [{"text": "🛍 ورود به فروشگاه"}],
         [{"text": "🛍 خدمات"},
          {"text": "📦 سفارش‌های من"}],
         [{"text": "👛 کیف پول من"}, {"text": "💬 پشتیبانی"}],
@@ -1479,7 +1494,7 @@ def _send_support_reply(store, admin_message_id, customer_id, reply_text,
     می‌آید؛ اگر پیام اصلی عکس بوده، همان عکس با جواب برگردانده می‌شود."""
     thread = (store.support_thread_for(admin_message_id)
               if admin_message_id else None)
-    shop = shop_button_markup()
+    markup = customer_support_reply_markup()
     if reply_photo_file_id:
         caption = reply_caption or reply_text or ""
         if thread and (thread.get("orig_text") or "").strip():
@@ -1489,19 +1504,17 @@ def _send_support_reply(store, admin_message_id, customer_id, reply_text,
         elif thread and thread.get("orig_photo_file_id"):
             caption = (caption + "\n\n📷 در جواب عکسی که فرستادی").strip()
         kw = {"chat_id": customer_id, "photo": reply_photo_file_id,
-              "caption": caption}
-        if shop:
-            kw["reply_markup"] = json.dumps(shop, ensure_ascii=False)
+              "caption": caption,
+              "reply_markup": json.dumps(markup, ensure_ascii=False)}
         api("sendPhoto", **kw)
         return
     text, orig_photo = _support_reply_text(reply_text, thread)
     if orig_photo:
-        kw = {"chat_id": customer_id, "photo": orig_photo, "caption": text}
-        if shop:
-            kw["reply_markup"] = json.dumps(shop, ensure_ascii=False)
+        kw = {"chat_id": customer_id, "photo": orig_photo, "caption": text,
+              "reply_markup": json.dumps(markup, ensure_ascii=False)}
         api("sendPhoto", **kw)
     else:
-        send_message(customer_id, text, reply_markup=shop)
+        send_message(customer_id, text, reply_markup=markup)
 
 
 # ---------- دستورهای ادمین ----------
@@ -1810,6 +1823,13 @@ def handle_message(store, msg):
     if text == "🛍 خدمات":
         send_message(chat_id, SERVICES_TEXT, reply_markup=main_keyboard(is_admin(chat_id)))
         return
+    if text == "🛍 ورود به فروشگاه":
+        # دکمه‌ی وب‌اپ کیبورد initData ندارد، پس به‌جای باز کردن مستقیم
+        # مینی‌اپ، دکمه‌ی شیشه‌ای فروشگاه را می‌فرستیم؛ آن دکمه با
+        # initData باز می‌شود و سفارش‌ها و کیف پول واقعی را نشان می‌دهد.
+        send_message(chat_id, "برای باز کردن فروشگاه، دکمه‌ی زیر را بزن 👇",
+                     reply_markup=shop_button_markup())
+        return
     if text == "🛍 باز کردن فروشگاه":
         # برای کیبوردهای قدیمیِ کش‌شده که هنوز این دکمه را دارند.
         send_message(chat_id, "فروشگاه را از دکمه‌ی آبی «open godstar» پایین صفحه باز کن",
@@ -1980,6 +2000,18 @@ def handle_callback(store, query):
             answer_callback(query_id, f"سفارش تازه {new_order['order_no']} ثبت شد ✅")
         except ValueError as ex:
             answer_callback(query_id, str(ex))
+        store.save_if_dirty()
+        return
+    # دکمه‌ی «💬 پاسخ» زیر جواب پشتیبانی مال مشتری است، نه ادمین؛
+    # قبل از چک ادمین بررسی می‌شود. زدن دوباره‌اش بی‌ضرر است: حالت
+    # پشتیبانی دوباره روشن و همان راهنما دوباره فرستاده می‌شود.
+    if data == "customer_support_reply":
+        store.set_support_mode(chat_id, True)
+        store.state.setdefault("support_label", {})[str(chat_id)] = "💬 پشتیبانی"
+        send_message(chat_id,
+                     "💬 پشتیبانی\n\nپیامت (متن یا عکس) را بفرست؛ مستقیم به پشتیبانی می‌رسد.\n"
+                     "برای خروج، «🔙 بازگشت به منو» را بزن.")
+        answer_callback(query_id, "")
         store.save_if_dirty()
         return
     if not is_admin(chat_id):
