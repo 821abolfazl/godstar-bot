@@ -36,7 +36,7 @@ from pricing import (WALLET_ADDRESS, ads_price, member_price, bot_price,
                      compute_order_price, loyalty_eligible,
                      is_valid_channel_id, is_valid_referral_code)
 
-BOT_VERSION = "2026-11-27-1.0.13"   # فقط توی لاگ و برای ادمین در /start نوشته می‌شه
+BOT_VERSION = "2026-11-29-1.0.14"   # فقط توی لاگ و برای ادمین در /start نوشته می‌شه
 BOT_USERNAME = "GodStarShopBot"  # ربات اصلی؛ هرگز GodStarServiceBot (بازنشسته) نیست
 WEBAPP_URL = os.environ.get("WEBAPP_URL") or "https://821abolfazl.github.io/godstar-bot/"
 
@@ -250,7 +250,7 @@ def setup_menu_button():
         print("WEBAPP_URL تنظیم نشده — دکمه‌ی منو تنظیم نمی‌شود")
         return False
     res = api("setChatMenuButton", menu_button=json.dumps({
-        "type": "web_app", "text": "فروشگاه",
+        "type": "web_app", "text": "open godstar",
         "web_app": {"url": WEBAPP_URL}}, ensure_ascii=False))
     if res is None:
         print("تنظیم دکمه‌ی منو ناموفق بود (در لاگ بالا ببین)")
@@ -296,9 +296,13 @@ def setup_commands():
 
 # ---------- کیبوردها ----------
 def main_keyboard(is_admin=False):
-    # منوی اصلی فقط دکمه‌های متنی است؛ مینی‌اپ فقط از دکمه‌ی آبی
-    # «فروشگاه» پایین صفحه باز می‌شود، نه از این منو.
+    # ردیف اول: دکمه‌ی وب‌اپ «ورود به فروشگاه» — تنها دکمه‌ی ردیف است
+    # پس تمام عرض کیبورد را می‌گیرد. ثبت سفارش به دکمه‌ی بازشدن وابسته
+    # نیست: مینی‌اپ از هر راهی که باز شود همان Edge Function را صدا
+    # می‌زند؛ از کیبورد حتی sendData هم به‌عنوان جایگزین دارد، پس
+    # سفارش‌های این مسیر دقیقاً مثل دکمه‌ی آبی منو ثبت می‌شوند.
     keyboard = [
+        [{"text": "🛍 ورود به فروشگاه", "web_app": {"url": WEBAPP_URL}}],
         [{"text": "🛍 خدمات"},
          {"text": "📦 سفارش‌های من"}],
         [{"text": "👛 کیف پول من"}, {"text": "💬 پشتیبانی"}],
@@ -413,7 +417,7 @@ SERVICES_TEXT = (
     "ربات اختصاصی تو: قیمت توافقی بعد از بررسی.\n"
     "چرا ربات ما؟ مخصوص کانال تو ساخته می‌شود، مدیریت کامل کانال، "
     "پشتیبانی ۲۴ ساعته، تحویل سریع.\n\n"
-    "برای ثبت سفارش، دکمه‌ی آبی «فروشگاه» پایین صفحه را بزن.\n"
+    "برای ثبت سفارش، دکمه‌ی آبی «open godstar» پایین صفحه را بزن.\n"
     f"{PAYMENT_NOTE}."
 )
 
@@ -1808,7 +1812,7 @@ def handle_message(store, msg):
         return
     if text == "🛍 باز کردن فروشگاه":
         # برای کیبوردهای قدیمیِ کش‌شده که هنوز این دکمه را دارند.
-        send_message(chat_id, "فروشگاه را از دکمه‌ی آبی «فروشگاه» پایین صفحه باز کن",
+        send_message(chat_id, "فروشگاه را از دکمه‌ی آبی «open godstar» پایین صفحه باز کن",
                      reply_markup=main_keyboard(is_admin(chat_id)))
         return
     if text == "📦 سفارش‌های من":
