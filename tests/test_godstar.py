@@ -708,7 +708,7 @@ class MenuAndAdminTest(unittest.TestCase):
         import json as _json
         button = _json.loads(data["menu_button"])
         self.assertEqual(button["type"], "web_app")
-        self.assertEqual(button["text"], "فروشگاه")
+        self.assertEqual(button["text"], "open godstar")
         self.assertEqual(button["web_app"]["url"], "https://example.invalid/app")
 
     def test_setup_menu_button_skipped_without_url(self):
