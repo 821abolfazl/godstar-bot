@@ -1,5 +1,6 @@
-# تست‌های v1.0.12: منوی اصلی هیچ دکمه‌ی وب‌اپی ندارد؛ مینی‌اپ فقط از
-# دکمه‌ی آبی «فروشگاه» باز می‌شود.
+# تست‌های v1.0.14: ردیف اول منوی اصلی دکمه‌ی وب‌اپ «ورود به فروشگاه»
+# است (تمام‌عرض)؛ ثبت سفارش به دکمه‌ی بازشدن وابسته نیست — مینی‌اپ
+# از هر راهی که باز شود همان Edge Function را صدا می‌زند.
 import os
 import sys
 import tempfile
@@ -12,18 +13,21 @@ import bot as godstar
 
 
 class MainKeyboardTest(unittest.TestCase):
-    def test_no_webapp_button_in_main_keyboard(self):
+    def test_first_row_is_full_width_webapp_button(self):
         for is_admin in (False, True):
             keyboard = godstar.main_keyboard(is_admin)["keyboard"]
-            for row in keyboard:
-                for button in row:
-                    self.assertNotIn("web_app", button)
+            first = keyboard[0]
+            self.assertEqual(len(first), 1)
+            button = first[0]
+            self.assertEqual(button["text"], "🛍 ورود به فروشگاه")
+            self.assertEqual(button["web_app"]["url"], godstar.WEBAPP_URL)
 
-    def test_no_open_shop_button_in_main_keyboard(self):
+    def test_shop_button_is_first_and_services_still_present(self):
         texts = [b["text"] for row in godstar.main_keyboard()["keyboard"]
                  for b in row]
-        self.assertNotIn("🛍 باز کردن فروشگاه", texts)
+        self.assertEqual(texts[0], "🛍 ورود به فروشگاه")
         self.assertIn("🛍 خدمات", texts)
+        self.assertIn("📦 سفارش‌های من", texts)
 
 
 class ServicesButtonTest(unittest.TestCase):
@@ -56,7 +60,7 @@ class ServicesButtonTest(unittest.TestCase):
         self.assertEqual(len(self.sent), 1)
         text = self.sent[0][1]
         self.assertIn("تبلیغات تلگرام", text)
-        self.assertIn("دکمه‌ی آبی «فروشگاه»", text)
+        self.assertIn("دکمه‌ی آبی «open godstar»", text)
 
 
 if __name__ == "__main__":
