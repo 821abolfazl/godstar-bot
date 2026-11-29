@@ -1,6 +1,8 @@
-# تست‌های v1.0.14: ردیف اول منوی اصلی دکمه‌ی وب‌اپ «ورود به فروشگاه»
-# است (تمام‌عرض)؛ ثبت سفارش به دکمه‌ی بازشدن وابسته نیست — مینی‌اپ
-# از هر راهی که باز شود همان Edge Function را صدا می‌زند.
+# تست‌های v1.0.15: ردیف اول منوی اصلی دکمه‌ی متنی «ورود به فروشگاه»
+# است (تمام‌عرض)؛ با زدن آن ربات دکمه‌ی شیشه‌ای فروشگاه را می‌فرستد
+# که با initData باز می‌شود. دکمه‌ی وب‌اپ کیبورد در ۱٫۰٫۱۴ بود و
+# برداشته شد: تلگرام به باز شدن از کیبورد initData نمی‌دهد و داده‌ی
+# واقعی از آن مسیر 401 می‌خورد.
 import os
 import sys
 import tempfile
@@ -13,14 +15,14 @@ import bot as godstar
 
 
 class MainKeyboardTest(unittest.TestCase):
-    def test_first_row_is_full_width_webapp_button(self):
+    def test_first_row_is_full_width_text_button(self):
         for is_admin in (False, True):
             keyboard = godstar.main_keyboard(is_admin)["keyboard"]
             first = keyboard[0]
             self.assertEqual(len(first), 1)
             button = first[0]
             self.assertEqual(button["text"], "🛍 ورود به فروشگاه")
-            self.assertEqual(button["web_app"]["url"], godstar.WEBAPP_URL)
+            self.assertNotIn("web_app", button)
 
     def test_shop_button_is_first_and_services_still_present(self):
         texts = [b["text"] for row in godstar.main_keyboard()["keyboard"]
@@ -61,6 +63,20 @@ class ServicesButtonTest(unittest.TestCase):
         text = self.sent[0][1]
         self.assertIn("تبلیغات تلگرام", text)
         self.assertIn("دکمه‌ی آبی «open godstar»", text)
+
+    def test_shop_entry_button_sends_inline_webapp_button(self):
+        msg = {"chat": {"id": 111},
+               "from": {"id": 111, "username": "tester_x",
+                        "first_name": "Test"},
+               "text": "🛍 ورود به فروشگاه"}
+        godstar.handle_message(self.store, msg)
+        self.assertEqual(len(self.sent), 1)
+        _, _, markup = self.sent[0]
+        rows = markup["inline_keyboard"]
+        self.assertEqual(len(rows), 1)
+        button = rows[0][0]
+        self.assertEqual(button["text"], "🛍 باز کردن فروشگاه")
+        self.assertEqual(button["web_app"]["url"], godstar.WEBAPP_URL)
 
 
 if __name__ == "__main__":
