@@ -5,7 +5,7 @@
 
 - ربات: **@GodStarShopBot** — https://t.me/GodStarShopBot
 - نسخه‌ی فعلی: **2026-11-26-1.0.6** (v1.0.6)
-- ادمین: فقط حساب کاربر (chat id ‏`278899906`)
+- ادمین: فقط حساب کاربر (chat id ‏`شناسه چت ادمین در تنظیمات`)
 
 ## خدمات و قیمت‌ها (USDT)
 
@@ -80,7 +80,7 @@
 | نام | مقدار |
 |---|---|
 | `GODSTAR_BOT_TOKEN` | توکن ربات از BotFather (هرگز در فایل یا چت ننویس) |
-| `ADMIN_CHAT_ID` | `278899906` |
+| `ADMIN_CHAT_ID` | `شناسه چت ادمین در تنظیمات` |
 | `SUPABASE_URL` | آدرس پروژه‌ی سوپابیس |
 | `SUPABASE_SERVICE_KEY` | کلید service_role سوپابیس (نه anon) |
 | `WEBAPP_URL` | آدرس مینی‌اپ روی GitHub Pages (پیش‌فرض موقت: `https://821abolfazl.github.io/godstar/`) |
@@ -111,7 +111,7 @@
 
 ```bash
 # محلی (توکن از متغیر محیطی؛ بدون توکن ربات خطا می‌دهد و exit 1 می‌کند)
-GODSTAR_BOT_TOKEN=... ADMIN_CHAT_ID=278899906 python3 bot.py
+GODSTAR_BOT_TOKEN=... ADMIN_CHAT_ID=شناسه چت ادمین در تنظیمات python3 bot.py
 
 # تست‌ها (بدون هیچ تماس واقعی با تلگرام)
 python3 -m unittest discover -s tests -v
